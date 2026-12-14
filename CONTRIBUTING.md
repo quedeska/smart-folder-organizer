@@ -6,8 +6,8 @@ Thank you for your interest in contributing! Feature ideas, bug reports, and pul
 
 1. **Fork** this repository and clone it locally:
    ```bash
-   git clone https://github.com/<your-username>/klasor-duzenleyici.git
-   cd klasor-duzenleyici
+   git clone https://github.com/<your-username>/smart-folder-organizer.git
+   cd smart-folder-organizer
    ```
 2. Create a feature branch:
    ```bash

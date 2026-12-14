@@ -1,4 +1,4 @@
-"""Akıllı Klasör Düzenleyici (Smart Folder Organizer)."""
+"""Smart Folder Organizer package."""
 
 from .config import CustomConfig, PatternRule, load_config
 from .core import (

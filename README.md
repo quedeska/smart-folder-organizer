@@ -49,8 +49,8 @@ flowchart LR
 No `pip install` required — Python 3.10+ is all you need.
 
 ```bash
-git clone https://github.com/quedeska/klasor-duzenleyici.git
-cd klasor-duzenleyici
+git clone https://github.com/quedeska/smart-folder-organizer.git
+cd smart-folder-organizer
 ```
 
 ### 1. Launch Desktop GUI
@@ -155,7 +155,7 @@ Drop a `.organizer.json` file in any target folder, or pass `--config examples/c
 ## Project Structure
 
 ```text
-klasor-duzenleyici/
+smart-folder-organizer/
 ├── .github/workflows/ci.yml      # Cross-platform CI (Windows, macOS, Linux)
 ├── examples/custom_rules.json    # Sample custom JSON rules
 ├── src/folder_organizer/

@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "klasor-duzenleyici"
+name = "smart-folder-organizer"
 version = "1.0.0"
 description = "Smart, reversible (Undo-enabled) automatic folder organizer with CLI and Desktop GUI."
 readme = "README.md"
@@ -29,7 +29,7 @@ dependencies = []
 
 [project.scripts]
 folder-organizer = "folder_organizer.cli:main"
-klasor-duzenleyici = "folder_organizer.cli:main"
+smart-folder-organizer = "folder_organizer.cli:main"
 
 [project.gui-scripts]
 folder-organizer-gui = "folder_organizer.gui:launch_gui"

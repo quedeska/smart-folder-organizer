@@ -1,4 +1,4 @@
-"""Akıllı Klasör Düzenleyici doğrudan çalıştırma giriş noktası."""
+"""Direct entry point for Smart Folder Organizer."""
 
 from __future__ import annotations
 
