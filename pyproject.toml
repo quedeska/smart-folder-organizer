@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "klasor-duzenleyici"
+version = "1.0.0"
+description = "Akıllı, geri alınabilir (undo destekli), CLI ve masaüstü arayüzlü otomatik klasör düzenleyici."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "quedeska" }]
+keywords = ["folder-organizer", "file-organizer", "automation", "cli", "tkinter", "python"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Filesystems",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+klasor-duzenleyici = "folder_organizer.cli:main"
+folder-organizer = "folder_organizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

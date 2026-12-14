@@ -1,0 +1,18 @@
+{
+  "extensions": {
+    ".fig": "Tasarım",
+    ".psd": "Tasarım",
+    ".torrent": "Torrentler"
+  },
+  "patterns": [
+    { "pattern": "*fatura*", "folder": "Faturalar" },
+    { "pattern": "*invoice*", "folder": "Faturalar" },
+    { "pattern": "*ekran*goruntu*", "folder": "Ekran Görüntüleri" },
+    { "pattern": "Screenshot*", "folder": "Ekran Görüntüleri" },
+    { "pattern": "*cv*", "folder": "Kariyer" }
+  ],
+  "ignore": [
+    "*.bak",
+    "important_keep_here.txt"
+  ]
+}
