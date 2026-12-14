@@ -30,7 +30,6 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
-            "  python main.py                                Launch Desktop GUI directly\n"
             "  python main.py --gui                          Launch Desktop GUI\n"
             "  python main.py ./demo --create-demo           Create safe sample files\n"
             "  python main.py ./demo --dry-run               Preview moves without changing files\n"
@@ -216,20 +215,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if len(raw_argv) == 0:
-        try:
-            import tkinter as tk
-            from .gui import launch_gui
-
-            launch_gui(initial_dir=None)
-            return 0
-        except (ImportError, tk.TclError):
-            parser.print_help()
-            return 0
+        parser.print_help()
+        return 0
 
     if args.path is None:
         print(
-            "Error: Target folder path is required for CLI commands "
-            "(or run with --gui / no arguments to open the desktop app).",
+            "Error: Target folder path is required for CLI commands (or pass --gui to open the desktop app).",
             file=sys.stderr,
         )
         return 1

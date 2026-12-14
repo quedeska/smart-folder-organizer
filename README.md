@@ -11,7 +11,7 @@ A **zero-dependency**, **previewable (Dry-Run)**, and **one-click reversible (Un
 
 ## Key Features
 
-- **Desktop GUI + CLI:** Use the dark-themed Tkinter desktop app (double-click `launch_gui.pyw` or `Start_GUI.bat` — no terminal required) or automate from the command line.
+- **Desktop GUI + CLI:** Use the dark-themed Tkinter desktop app (`--gui`) or automate directly from the command line.
 - **Dry-Run Preview (`--dry-run`):** Inspect every planned file move and category size summary before moving a single byte.
 - **One-Click / One-Command Undo (`--undo`):** Every run is saved to `.organizer_history.json` (last 20 runs) so you can restore files and clean up created folders instantly.
 - **SHA-256 Exact Duplicate Detection (`--duplicates`):** Groups candidates by file size first and hashes only size-matching files to isolate exact duplicates into `Duplicates/`.
@@ -53,12 +53,10 @@ git clone https://github.com/quedeska/klasor-duzenleyici.git
 cd klasor-duzenleyici
 ```
 
-### 1. One-Click Desktop GUI (No Terminal Needed)
-- **Windows:** Double-click **`launch_gui.pyw`** (opens with no console window) or **`Start_GUI.bat`** (or double-click `main.py`).
-- **Any OS (Terminal):**
-  ```bash
-  python main.py
-  ```
+### 1. Launch Desktop GUI
+```bash
+python main.py --gui
+```
 
 ### 2. Safe CLI Demo
 ```bash
@@ -168,9 +166,7 @@ klasor-duzenleyici/
 │   ├── cli.py                    # Command-line interface
 │   └── gui.py                    # Dark-themed Tkinter desktop GUI
 ├── tests/test_organizer.py       # Unit & end-to-end CLI tests
-├── launch_gui.pyw                # Windowless Windows double-click GUI launcher
-├── Start_GUI.bat                 # Windows batch GUI launcher
-├── main.py                       # Main entry point (opens GUI with no args)
+├── main.py                       # Main entry point
 ├── pyproject.toml                # Package & script configuration
 ├── CONTRIBUTING.md               # Contribution guide
 ├── LICENSE                       # MIT License

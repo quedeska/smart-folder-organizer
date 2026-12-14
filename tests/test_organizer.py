@@ -264,6 +264,13 @@ class TestFolderOrganizer(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Target folder path is required", err_buf.getvalue())
 
+    def test_cli_no_args_prints_help(self) -> None:
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            code = cli_main([])
+        self.assertEqual(code, 0)
+        self.assertIn("usage: folder-organizer", out_buf.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
