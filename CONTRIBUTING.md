@@ -1,27 +1,27 @@
-# Katkıda Bulunma Rehberi
+# Contributing Guide
 
-Bu projeye katkıda bulunmak istediğiniz için teşekkürler! Yeni özellik önerileri, hata bildirimleri ve pull request'ler her zaman memnuniyetle karşılanır.
+Thank you for your interest in contributing! Feature ideas, bug reports, and pull requests are always welcome.
 
-## Geliştirme Akışı
+## Development Workflow
 
-1. Depoyu **Fork** edin ve bilgisayarınıza klonlayın:
+1. **Fork** this repository and clone it locally:
    ```bash
-   git clone https://github.com/<kullanici-adiniz>/klasor-duzenleyici.git
+   git clone https://github.com/<your-username>/klasor-duzenleyici.git
    cd klasor-duzenleyici
    ```
-2. Yeni bir dal (branch) oluşturun:
+2. Create a feature branch:
    ```bash
-   git checkout -b feat/yeni-ozellik
+   git checkout -b feat/my-feature
    ```
-3. Değişikliklerinizi yapın ve gerektiğinde `tests/` altına yeni birim testleri ekleyin.
-4. Tüm testlerin geçtiğinden emin olun:
+3. Make your changes and add unit tests under `tests/`.
+4. Verify all tests pass:
    ```bash
    python -m unittest discover -s tests -v
    ```
-5. Değişikliklerinizi açıklayıcı bir commit mesajıyla kaydedin ve **Pull Request** açın.
+5. Commit your changes with a clear message and open a **Pull Request**.
 
-## Kodlama İlkeleri
+## Guidelines
 
-- Proje **sıfır harici bağımlılık** (yalnızca Python 3.10+ standart kütüphanesi) ilkesini korur.
-- Dosya sistemi işlemlerinde veri kaybını önleyen güvenlik kontrolleri (çakışma koruması, dry-run, geri alma kaydı) mutlaka korunmalıdır.
-- Yeni CLI bayrakları veya yapılandırma seçenekleri eklendiğinde `README.md` güncellenmelidir.
+- Keep **zero external runtime dependencies** (Python 3.10+ standard library only).
+- Preserve all filesystem safety protections (dry-run preview, collision-safe renaming, active-download skipping, `.git` guard, and undo history).
+- Update `README.md` whenever CLI flags or configuration options change.

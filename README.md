@@ -1,146 +1,149 @@
-# Akıllı Klasör Düzenleyici (Smart Folder Organizer)
+# Smart Folder Organizer
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Zero Dependencies](https://img.shields.io/badge/Bağımlılık-Sıfır%20(Stdlib)-10B981)
-![License](https://img.shields.io/badge/Lisans-MIT-blue)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(Stdlib)-10B981)
+![License](https://img.shields.io/badge/License-MIT-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-6B7280)
 
-Dağınık **İndirilenler**, **Masaüstü** veya arşiv klasörlerinizi tek komutla ya da modern masaüstü arayüzüyle güvenle düzenleyen, **sıfır harici bağımlılıklı**, **önizlemeli (Dry-Run)** ve **tek tıkla geri alınabilir (Undo)** Python aracı.
+A **zero-dependency**, **previewable (Dry-Run)**, and **one-click reversible (Undo)** Python utility to automatically organize messy **Downloads**, **Desktop**, or archive folders — via either a modern **Desktop GUI** or a full-featured **CLI**.
 
 ---
 
-## Öne Çıkan Özellikler
+## Key Features
 
-- **Masaüstü Arayüzü (GUI) + Komut Satırı (CLI):** İster koyu temalı Tkinter arayüzüyle (`--gui`), ister terminalden ve otomasyon betiklerinden kullanın.
-- **Önizleme Modu (`--dry-run`):** Tek bir dosyayı bile taşımadan hangi dosyanın nereye gideceğini ve kategori bazlı boyut özetini görün.
-- **Tek Komutla Geri Alma (`--undo`):** Her düzenleme işlemi `.organizer_history.json` dosyasına kaydedilir (son 20 işlem). Yanlış klasörü düzenlerseniz tek komutla her şeyi eski yerine döndürün.
-- **SHA-256 Birebir Kopya Tespiti (`--duplicates`):** Önce dosya boyutlarını karşılaştırıp yalnızca eşleşenlerde SHA-256 hesaplayarak birebir kopya dosyaları `Kopyalar/` (`Duplicates/`) klasörüne ayırır.
-- **4 Farklı Düzenleme Stratejisi:**
-  - `category`: Uzantıya göre 12+ kategori (Türkçe veya İngilizce klasör adları)
-  - `date`: Değiştirilme tarihine göre `YYYY/YYYY-AA`
-  - `category-date`: Kategori + ay (`Görseller/2026-12`)
-  - `size`: Dosya boyutuna göre 4 katman (`< 1 MB`, `1-100 MB`, `100 MB-1 GB`, `> 1 GB`)
-- **Özel JSON Kuralları (`.organizer.json` / `--config`):** `*fatura*.pdf -> Faturalar` gibi dosya adı desenleri, özel uzantılar ve hariç tutma kuralları tanımlayın.
-- **Güvenlik Korumaları:**
-  - Var olan dosyaların üzerine **asla** yazmaz (`rapor (1).pdf` şeklinde otomatik adlandırır).
-  - Yarım kalan tarayıcı indirmelerini (`.crdownload`, `.part`, `.tmp`), sistem dosyalarını (`desktop.ini`, `Thumbs.db`, `.DS_Store`) ve gizli dosyaları otomatik korur.
-  - `.git` içeren yazılım depolarını yanlışlıkla bozmamak için `--force` olmadan durdurur.
-- **Canlı Klasör İzleme (`--watch`):** İndirilenler klasörünü arka planda izleyip tamamlanan yeni dosyaları otomatik düzenler.
-- **Güvenli Demo Modu (`--create-demo`):** Kendi dosyalarınıza dokunmadan aracı 5 saniyede deneyebileceğiniz örnek test klasörü oluşturur.
+- **Desktop GUI + CLI:** Use the dark-themed Tkinter desktop app (double-click `launch_gui.pyw` or `Start_GUI.bat` — no terminal required) or automate from the command line.
+- **Dry-Run Preview (`--dry-run`):** Inspect every planned file move and category size summary before moving a single byte.
+- **One-Click / One-Command Undo (`--undo`):** Every run is saved to `.organizer_history.json` (last 20 runs) so you can restore files and clean up created folders instantly.
+- **SHA-256 Exact Duplicate Detection (`--duplicates`):** Groups candidates by file size first and hashes only size-matching files to isolate exact duplicates into `Duplicates/`.
+- **4 Organization Strategies:**
+  - `category`: 12+ built-in file categories (`Images`, `Documents`, `Videos`, `Audio`, `Archives`, `Code & Data`, etc.)
+  - `date`: Modification date folders (`YYYY/YYYY-MM`)
+  - `category-date`: Category + month (`Images/2026-12`)
+  - `size`: 4 size tiers (`Under 1 MB`, `1 MB - 100 MB`, `100 MB - 1 GB`, `Over 1 GB`)
+- **Custom JSON Rules (`.organizer.json` / `--config`):** Route files by glob patterns (e.g., `*invoice*.pdf -> Invoices`, `Screenshot* -> Screenshots`), custom extensions, and ignore lists.
+- **Safety Guards:**
+  - Never overwrites existing files — automatically renames collisions (`report (1).pdf`).
+  - Automatically skips active browser downloads (`.crdownload`, `.part`, `.tmp`), OS metadata (`desktop.ini`, `Thumbs.db`, `.DS_Store`), and hidden files.
+  - Protects Git repositories (`.git`) unless `--force` is explicitly provided.
+- **Live Watch Mode (`--watch`):** Continuously monitors a folder and organizes newly completed files automatically.
+- **Safe Demo Mode (`--create-demo`):** Generates sample files in any test directory so you can try everything safely without touching personal files.
 
 ---
 
-## Çalışma Akışı
+## Workflow
 
 ```mermaid
 flowchart LR
-    A["Klasör Tara"] --> B["Güvenlik Filtresi<br/>(.crdownload, sistem, .git)"]
-    B --> C["Kopya & Özel Kural<br/>(SHA-256 / JSON Desenleri)"]
+    A["Scan Folder"] --> B["Safety Filter<br/>(.crdownload, system, .git)"]
+    B --> C["Duplicates & Custom Rules<br/>(SHA-256 / JSON Patterns)"]
     C --> D{"Dry-Run?"}
-    D -- "Evet" --> E["Önizleme Tablosu"]
-    D -- "Hayır" --> F["Çakışmasız Taşıma"]
-    F --> G[".organizer_history.json<br/>(--undo ile Geri Alınabilir)"]
+    D -- "Yes" --> E["Preview Table"]
+    D -- "No" --> F["Collision-Safe Move"]
+    F --> G[".organizer_history.json<br/>(Reversible via --undo)"]
 ```
 
 ---
 
-## Hızlı Başlangıç
+## Quick Start
 
-Harici paket kurulumu gerektirmez — Python 3.10+ yeterlidir.
+No `pip install` required — Python 3.10+ is all you need.
 
 ```bash
 git clone https://github.com/quedeska/klasor-duzenleyici.git
 cd klasor-duzenleyici
 ```
 
-### 1. Masaüstü Arayüzünü Açma
+### 1. One-Click Desktop GUI (No Terminal Needed)
+- **Windows:** Double-click **`launch_gui.pyw`** (opens with no console window) or **`Start_GUI.bat`** (or double-click `main.py`).
+- **Any OS (Terminal):**
+  ```bash
+  python main.py
+  ```
+
+### 2. Safe CLI Demo
 ```bash
-python main.py --gui
+# Create sample files in a temporary demo folder
+python main.py "./demo_folder" --create-demo
+
+# Preview moves without touching disk
+python main.py "./demo_folder" --dry-run --duplicates
+
+# Organize files
+python main.py "./demo_folder" --duplicates
+
+# Undo the run in one command
+python main.py "./demo_folder" --undo
 ```
 
-### 2. Güvenli Demo Klasörüyle Deneme (CLI)
-```bash
-# Örnek dosyalar oluştur
-python main.py "./deneme_klasoru" --create-demo
-
-# Değişiklik yapmadan önizle
-python main.py "./deneme_klasoru" --dry-run --duplicates
-
-# Klasörü düzenle
-python main.py "./deneme_klasoru" --duplicates
-
-# İstersen son işlemi tek komutla geri al
-python main.py "./deneme_klasoru" --undo
-```
-
-### İsteğe Bağlı: Sistem Komutu Olarak Kurma
+### Optional: Install as a System Command
 ```bash
 pip install -e .
-klasor-duzenleyici --gui
+folder-organizer --help
+folder-organizer-gui
 ```
 
 ---
 
-## CLI Parametreleri
+## CLI Reference
 
-| Parametre | Açıklama |
+| Flag | Description |
 | :--- | :--- |
-| `path` | Düzenlenecek hedef klasör yolu |
-| `--gui` | Tkinter masaüstü arayüzünü açar |
-| `-n`, `--dry-run` | Dosyaları taşımadan yalnızca önizleme tablosu gösterir |
-| `-b`, `--by` | Strateji seçimi: `category` (varsayılan), `date`, `category-date`, `size` |
-| `-l`, `--lang` | Klasör adlarının dili: `tr` (varsayılan) veya `en` |
-| `-d`, `--duplicates` | SHA-256 ile birebir kopyaları tespit edip `Kopyalar/` klasörüne ayırır |
-| `-r`, `--recursive` | Alt klasörlerdeki dosyaları da tarar |
-| `-c`, `--clean-empty` | Düzenleme sonrası boş kalan alt klasörleri temizler |
-| `--older-than GUN` | Yalnızca belirtilen gün sayısından daha eski dosyaları düzenler |
-| `--include-hidden` | Gizli dosyaları da işleme dahil eder |
-| `--config DOSYA` | Özel JSON kural dosyası yolunu belirtir |
-| `--force` | `.git` içeren klasörlerde güvenlik kilidini kaldırır |
-| `-u`, `--undo` | Hedef klasördeki son düzenleme işlemini geri alır |
-| `--history` | Klasördeki kayıtlı düzenleme geçmişini listeler |
-| `-w`, `--watch` | Klasörü sürekli izler ve yeni dosyaları otomatik düzenler |
-| `--interval SANIYE` | `--watch` modundaki kontrol aralığı (varsayılan: `5.0`) |
-| `--create-demo` | Hedef yolda güvenli test için örnek dosyalar oluşturur |
-| `-v`, `--version` | Sürüm bilgisini gösterir |
+| `path` | Target folder path to organize |
+| `--gui` | Launch the Tkinter desktop GUI |
+| `-n`, `--dry-run` | Preview planned moves without modifying files |
+| `-b`, `--by` | Strategy: `category` (default), `date`, `category-date`, `size` |
+| `-l`, `--lang` | Generated folder name language: `en` (default) or `tr` |
+| `-d`, `--duplicates` | Isolate exact SHA-256 duplicates into `Duplicates/` |
+| `-r`, `--recursive` | Scan files inside subdirectories as well |
+| `-c`, `--clean-empty` | Remove empty subdirectories after organizing |
+| `--older-than DAYS` | Only organize files older than N days |
+| `--include-hidden` | Include hidden/dot files |
+| `--config FILE` | Path to a custom JSON rules file |
+| `--force` | Override the `.git` repository safety guard |
+| `-u`, `--undo` | Revert the most recent run in the target folder |
+| `--history` | List recorded runs in the target folder |
+| `-w`, `--watch` | Continuously watch the folder for new files |
+| `--interval SECONDS` | Polling interval for `--watch` (default: `5.0`) |
+| `--create-demo` | Generate realistic sample files for testing |
+| `-v`, `--version` | Show version number |
 
 ---
 
-## Desteklenen Varsayılan Kategoriler
+## Default Categories
 
-| Türkçe Klasör | İngilizce Klasör | Örnek Uzantılar |
+| Folder Name (`en`) | Turkish (`--lang tr`) | Example Extensions |
 | :--- | :--- | :--- |
-| `Görseller` | `Images` | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.svg`, `.heic`, `.avif` |
-| `Belgeler` | `Documents` | `.pdf`, `.doc`, `.docx`, `.txt`, `.rtf`, `.odt`, `.md` |
-| `Tablolar` | `Spreadsheets` | `.xls`, `.xlsx`, `.csv`, `.ods`, `.tsv` |
-| `Sunumlar` | `Presentations` | `.ppt`, `.pptx`, `.odp`, `.key` |
-| `Videolar` | `Videos` | `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm`, `.wmv` |
-| `Ses ve Müzik` | `Audio` | `.mp3`, `.wav`, `.flac`, `.aac`, `.ogg`, `.m4a` |
-| `Arşivler` | `Archives` | `.zip`, `.rar`, `.7z`, `.tar`, `.gz`, `.iso` |
-| `Kod ve Veri` | `Code & Data` | `.py`, `.js`, `.ts`, `.html`, `.css`, `.json`, `.sql`, `.yaml`, `.ps1` |
-| `Kurulum Dosyaları` | `Installers` | `.exe`, `.msi`, `.apk`, `.dmg`, `.deb` |
-| `E-Kitaplar` | `E-Books` | `.epub`, `.mobi`, `.azw3`, `.djvu` |
-| `Fontlar` | `Fonts` | `.ttf`, `.otf`, `.woff`, `.woff2` |
-| `Tasarım ve 3D` | `Design & 3D` | `.psd`, `.ai`, `.fig`, `.sketch`, `.blend`, `.stl`, `.obj` |
-| `Diğer` | `Others` | Listede olmayan tüm diğer uzantılar |
+| `Images` | `Görseller` | `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.svg`, `.heic`, `.avif` |
+| `Documents` | `Belgeler` | `.pdf`, `.doc`, `.docx`, `.txt`, `.rtf`, `.odt`, `.md` |
+| `Spreadsheets` | `Tablolar` | `.xls`, `.xlsx`, `.csv`, `.ods`, `.tsv` |
+| `Presentations` | `Sunumlar` | `.ppt`, `.pptx`, `.odp`, `.key` |
+| `Videos` | `Videolar` | `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm`, `.wmv` |
+| `Audio` | `Ses ve Müzik` | `.mp3`, `.wav`, `.flac`, `.aac`, `.ogg`, `.m4a` |
+| `Archives` | `Arşivler` | `.zip`, `.rar`, `.7z`, `.tar`, `.gz`, `.iso` |
+| `Code & Data` | `Kod ve Veri` | `.py`, `.js`, `.ts`, `.html`, `.css`, `.json`, `.sql`, `.yaml`, `.ps1` |
+| `Installers` | `Kurulum Dosyaları` | `.exe`, `.msi`, `.apk`, `.dmg`, `.deb` |
+| `E-Books` | `E-Kitaplar` | `.epub`, `.mobi`, `.azw3`, `.djvu` |
+| `Fonts` | `Fontlar` | `.ttf`, `.otf`, `.woff`, `.woff2` |
+| `Design & 3D` | `Tasarım ve 3D` | `.psd`, `.ai`, `.fig`, `.sketch`, `.blend`, `.stl`, `.obj` |
+| `Others` | `Diğer` | Any unrecognized extension |
 
 ---
 
-## Özel JSON Kuralları
+## Custom JSON Rules
 
-Herhangi bir klasörün içine `.organizer.json` dosyası bırakabilir veya `--config examples/custom_rules.json` ile özel kurallarınızı uygulayabilirsiniz:
+Drop a `.organizer.json` file in any target folder, or pass `--config examples/custom_rules.json`:
 
 ```json
 {
   "extensions": {
-    ".fig": "Tasarım",
-    ".psd": "Tasarım",
-    ".torrent": "Torrentler"
+    ".fig": "Design",
+    ".psd": "Design",
+    ".torrent": "Torrents"
   },
   "patterns": [
-    { "pattern": "*fatura*", "folder": "Faturalar" },
-    { "pattern": "Screenshot*", "folder": "Ekran Görüntüleri" },
-    { "pattern": "*cv*", "folder": "Kariyer" }
+    { "pattern": "*invoice*", "folder": "Invoices" },
+    { "pattern": "Screenshot*", "folder": "Screenshots" },
+    { "pattern": "*cv*", "folder": "Career" }
   ],
   "ignore": [
     "*.bak",
@@ -151,30 +154,32 @@ Herhangi bir klasörün içine `.organizer.json` dosyası bırakabilir veya `--c
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```text
 klasor-duzenleyici/
-├── .github/workflows/ci.yml      # Windows, macOS ve Linux CI testleri
-├── examples/custom_rules.json    # Örnek özel JSON kuralları
+├── .github/workflows/ci.yml      # Cross-platform CI (Windows, macOS, Linux)
+├── examples/custom_rules.json    # Sample custom JSON rules
 ├── src/folder_organizer/
-│   ├── __init__.py               # Paket dışa aktarımları ve sürüm
-│   ├── categories.py             # Kategori, dil ve boyut tanımları
-│   ├── config.py                 # JSON kural yükleyici
-│   ├── core.py                   # Planlama, SHA-256, taşıma, undo ve watch motoru
-│   ├── cli.py                    # Komut satırı arayüzü
-│   └── gui.py                    # Koyu temalı Tkinter masaüstü uygulaması
-├── tests/test_organizer.py       # Kapsamlı birim ve CLI testleri
-├── main.py                       # Doğrudan çalıştırma giriş noktası
-├── pyproject.toml                # Paket ve CLI giriş noktası yapılandırması
-├── CONTRIBUTING.md               # Katkı rehberi
-├── LICENSE                       # MIT Lisansı
+│   ├── __init__.py               # Package exports and version
+│   ├── categories.py             # Categories, localization, size formatting
+│   ├── config.py                 # JSON custom rules loader
+│   ├── core.py                   # Planning, SHA-256, moving, undo, watch engine
+│   ├── cli.py                    # Command-line interface
+│   └── gui.py                    # Dark-themed Tkinter desktop GUI
+├── tests/test_organizer.py       # Unit & end-to-end CLI tests
+├── launch_gui.pyw                # Windowless Windows double-click GUI launcher
+├── Start_GUI.bat                 # Windows batch GUI launcher
+├── main.py                       # Main entry point (opens GUI with no args)
+├── pyproject.toml                # Package & script configuration
+├── CONTRIBUTING.md               # Contribution guide
+├── LICENSE                       # MIT License
 └── README.md
 ```
 
 ---
 
-## Testleri Çalıştırma
+## Running Tests
 
 ```bash
 python -m unittest discover -s tests -v
@@ -182,6 +187,6 @@ python -m unittest discover -s tests -v
 
 ---
 
-## Lisans
+## License
 
-Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
+Licensed under the [MIT License](LICENSE).

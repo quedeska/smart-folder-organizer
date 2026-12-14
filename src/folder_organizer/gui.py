@@ -1,4 +1,4 @@
-"""Akıllı Klasör Düzenleyici masaüstü arayüzü (Tkinter / TTK)."""
+"""Desktop graphical user interface (Tkinter / TTK) for Smart Folder Organizer."""
 
 from __future__ import annotations
 
@@ -11,20 +11,20 @@ from .categories import format_size
 from .core import FolderOrganizer, OrganizeOptions, OrganizePlan
 
 STRATEGY_OPTIONS: list[tuple[str, str]] = [
-    ("Kategoriye Göre", "category"),
-    ("Tarihe Göre (YYYY/YYYY-AA)", "date"),
-    ("Kategori + Tarih", "category-date"),
-    ("Boyuta Göre", "size"),
+    ("By Category", "category"),
+    ("By Date (YYYY/YYYY-MM)", "date"),
+    ("By Category + Date", "category-date"),
+    ("By File Size", "size"),
 ]
 
 LANGUAGE_OPTIONS: list[tuple[str, str]] = [
-    ("Türkçe", "tr"),
     ("English", "en"),
+    ("Turkish", "tr"),
 ]
 
 
 class OrganizerApp(tk.Tk):
-    """Modern koyu temalı Akıllı Klasör Düzenleyici masaüstü uygulaması."""
+    """Modern dark-themed desktop application for Smart Folder Organizer."""
 
     BG_DARK = "#111827"
     BG_CARD = "#1f2937"
@@ -34,13 +34,12 @@ class OrganizerApp(tk.Tk):
     ACCENT = "#3b82f6"
     ACCENT_HOVER = "#2563eb"
     SUCCESS = "#10b981"
-    WARNING = "#f59e0b"
 
     def __init__(self, initial_dir: Path | None = None) -> None:
         super().__init__()
         self.organizer = FolderOrganizer()
 
-        self.title(f"Akıllı Klasör Düzenleyici v{__version__}")
+        self.title(f"Smart Folder Organizer v{__version__}")
         self.geometry("920x620")
         self.minsize(780, 520)
         self.configure(bg=self.BG_DARK)
@@ -54,7 +53,7 @@ class OrganizerApp(tk.Tk):
         self.recursive_var = tk.BooleanVar(value=False)
         self.clean_empty_var = tk.BooleanVar(value=True)
         self.status_var = tk.StringVar(
-            value="Hazır. Bir klasör seçin ve 'Önizle (Dry-Run)' butonuna tıklayın."
+            value="Ready. Select a folder and click 'Preview (Dry-Run)'."
         )
 
         self._configure_styles()
@@ -145,20 +144,20 @@ class OrganizerApp(tk.Tk):
         container = ttk.Frame(self, style="App.TFrame", padding=16)
         container.pack(fill=tk.BOTH, expand=True)
 
-        # Üst Başlık
+        # Header
         header = ttk.Frame(container, style="App.TFrame")
         header.pack(fill=tk.X, pady=(0, 12))
-        ttk.Label(header, text="Akıllı Klasör Düzenleyici", style="Title.TLabel").pack(anchor=tk.W)
+        ttk.Label(header, text="Smart Folder Organizer", style="Title.TLabel").pack(anchor=tk.W)
         ttk.Label(
             header,
-            text="Önizlemeli (Dry-Run), SHA-256 kopya tespitli ve tek tıkla geri alınabilir dosya düzenleyici",
+            text="Safe file organizer with Dry-Run preview, SHA-256 duplicate detection, and one-click Undo",
             style="Subtitle.TLabel",
         ).pack(anchor=tk.W, pady=(2, 0))
 
-        # Klasör Seçim Kartı
+        # Target Folder Card
         folder_card = ttk.Frame(container, style="Card.TFrame", padding=12)
         folder_card.pack(fill=tk.X, pady=(0, 10))
-        ttk.Label(folder_card, text="Hedef Klasör", style="Card.TLabel").pack(anchor=tk.W, pady=(0, 6))
+        ttk.Label(folder_card, text="Target Folder", style="Card.TLabel").pack(anchor=tk.W, pady=(0, 6))
 
         folder_row = ttk.Frame(folder_card, style="Card.TFrame")
         folder_row.pack(fill=tk.X)
@@ -175,23 +174,23 @@ class OrganizerApp(tk.Tk):
         folder_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6, padx=(0, 8))
 
         ttk.Button(
-            folder_row, text="Gözat...", style="Secondary.TButton", command=self._browse_folder
+            folder_row, text="Browse...", style="Secondary.TButton", command=self._browse_folder
         ).pack(side=tk.LEFT, padx=(0, 6))
         ttk.Button(
             folder_row,
-            text="Demo Dosyaları Oluştur",
+            text="Create Demo Files",
             style="Secondary.TButton",
             command=self._create_demo,
         ).pack(side=tk.LEFT)
 
-        # Ayarlar Kartı
+        # Settings Card
         opts_card = ttk.Frame(container, style="Card.TFrame", padding=12)
         opts_card.pack(fill=tk.X, pady=(0, 10))
 
         row1 = ttk.Frame(opts_card, style="Card.TFrame")
         row1.pack(fill=tk.X, pady=(0, 8))
 
-        ttk.Label(row1, text="Düzenleme Modu:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Label(row1, text="Organize Mode:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
         strategy_box = ttk.Combobox(
             row1,
             textvariable=self.strategy_label_var,
@@ -201,7 +200,7 @@ class OrganizerApp(tk.Tk):
         )
         strategy_box.pack(side=tk.LEFT, padx=(0, 20))
 
-        ttk.Label(row1, text="Klasör Dili:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Label(row1, text="Folder Language:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
         lang_box = ttk.Combobox(
             row1,
             textvariable=self.lang_label_var,
@@ -216,58 +215,58 @@ class OrganizerApp(tk.Tk):
 
         ttk.Checkbutton(
             row2,
-            text="Birebir Kopyaları Ayır (SHA-256)",
+            text="Isolate Exact Duplicates (SHA-256)",
             variable=self.duplicates_var,
             style="Card.TCheckbutton",
         ).pack(side=tk.LEFT, padx=(0, 16))
         ttk.Checkbutton(
             row2,
-            text="Alt Klasörleri Tara",
+            text="Scan Subfolders (Recursive)",
             variable=self.recursive_var,
             style="Card.TCheckbutton",
         ).pack(side=tk.LEFT, padx=(0, 16))
         ttk.Checkbutton(
             row2,
-            text="Boş Klasörleri Temizle",
+            text="Remove Empty Folders",
             variable=self.clean_empty_var,
             style="Card.TCheckbutton",
         ).pack(side=tk.LEFT)
 
-        # Aksiyon Butonları
+        # Action Buttons
         actions_row = ttk.Frame(container, style="App.TFrame")
         actions_row.pack(fill=tk.X, pady=(0, 10))
 
         ttk.Button(
             actions_row,
-            text="Önizle (Dry-Run)",
+            text="Preview (Dry-Run)",
             style="Primary.TButton",
             command=self._run_preview,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
         ttk.Button(
             actions_row,
-            text="Şimdi Düzenle",
+            text="Organize Now",
             style="Success.TButton",
             command=self._run_organize,
         ).pack(side=tk.LEFT, padx=(0, 8))
 
         ttk.Button(
             actions_row,
-            text="Son İşlemi Geri Al (Undo)",
+            text="Undo Last Run",
             style="Secondary.TButton",
             command=self._run_undo,
         ).pack(side=tk.RIGHT)
 
-        # Önizleme / Sonuç Tablosu
+        # Preview / Results Table
         table_frame = ttk.Frame(container, style="Card.TFrame", padding=2)
         table_frame.pack(fill=tk.BOTH, expand=True)
 
         columns = ("file", "size", "target", "status")
         self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
-        self.tree.heading("file", text="Dosya")
-        self.tree.heading("size", text="Boyut")
-        self.tree.heading("target", text="Hedef Klasör / Yeni Yol")
-        self.tree.heading("status", text="Durum")
+        self.tree.heading("file", text="File")
+        self.tree.heading("size", text="Size")
+        self.tree.heading("target", text="Destination")
+        self.tree.heading("status", text="Status")
 
         self.tree.column("file", width=260, anchor=tk.W)
         self.tree.column("size", width=100, anchor=tk.E)
@@ -280,7 +279,7 @@ class OrganizerApp(tk.Tk):
         self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
-        # Durum Çubuğu
+        # Status Bar
         status_bar = ttk.Label(
             container,
             textvariable=self.status_var,
@@ -290,17 +289,17 @@ class OrganizerApp(tk.Tk):
         status_bar.pack(fill=tk.X)
 
     def _browse_folder(self) -> None:
-        chosen = filedialog.askdirectory(title="Düzenlenecek klasörü seçin")
+        chosen = filedialog.askdirectory(title="Select folder to organize")
         if chosen:
             self.folder_var.set(chosen)
-            self.status_var.set(f"Seçilen klasör: {chosen}")
+            self.status_var.set(f"Selected folder: {chosen}")
 
     def _get_options(self, dry_run: bool) -> OrganizeOptions:
         strategy_map = dict(STRATEGY_OPTIONS)
         lang_map = dict(LANGUAGE_OPTIONS)
         return OrganizeOptions(
             strategy=strategy_map.get(self.strategy_label_var.get(), "category"),
-            lang=lang_map.get(self.lang_label_var.get(), "tr"),
+            lang=lang_map.get(self.lang_label_var.get(), "en"),
             dry_run=dry_run,
             detect_duplicates=self.duplicates_var.get(),
             recursive=self.recursive_var.get(),
@@ -310,7 +309,7 @@ class OrganizerApp(tk.Tk):
     def _get_target_path(self) -> Path | None:
         raw = self.folder_var.get().strip()
         if not raw:
-            messagebox.showwarning("Klasör Seçilmedi", "Lütfen önce bir hedef klasör seçin.")
+            messagebox.showwarning("No Folder Selected", "Please select a target folder first.")
             return None
         return Path(raw)
 
@@ -323,9 +322,9 @@ class OrganizerApp(tk.Tk):
             dst_rel = str(action.destination.relative_to(plan.target_dir))
             tags: list[str] = [mode_tag]
             if action.is_duplicate:
-                tags.append("Kopya")
+                tags.append("Duplicate")
             if action.renamed_on_collision:
-                tags.append("Yeni Ad")
+                tags.append("Renamed")
             self.tree.insert(
                 "",
                 tk.END,
@@ -335,7 +334,7 @@ class OrganizerApp(tk.Tk):
     def _create_demo(self) -> None:
         raw = self.folder_var.get().strip()
         if not raw:
-            chosen = filedialog.askdirectory(title="Demo dosyalarının oluşturulacağı klasörü seçin")
+            chosen = filedialog.askdirectory(title="Select folder for demo files")
             if not chosen:
                 return
             self.folder_var.set(chosen)
@@ -346,11 +345,11 @@ class OrganizerApp(tk.Tk):
         try:
             created = self.organizer.create_demo_folder(target)
         except Exception as exc:
-            messagebox.showerror("Hata", str(exc))
+            messagebox.showerror("Error", str(exc))
             return
 
         self.status_var.set(
-            f"{len(created)} adet örnek dosya oluşturuldu. 'Önizle (Dry-Run)' ile planı görebilirsiniz."
+            f"Created {len(created)} demo files. Preview loaded below."
         )
         self._run_preview()
 
@@ -361,13 +360,13 @@ class OrganizerApp(tk.Tk):
         try:
             plan = self.organizer.build_plan(target, self._get_options(dry_run=True))
         except Exception as exc:
-            messagebox.showerror("Önizleme Hatası", str(exc))
+            messagebox.showerror("Preview Error", str(exc))
             return
 
-        self._populate_table(plan, mode_tag="Önizleme")
+        self._populate_table(plan, mode_tag="Preview")
         self.status_var.set(
-            f"Önizleme: {len(plan.actions)} dosya taşınacak "
-            f"({format_size(plan.total_bytes)}), {plan.skipped_count} dosya atlandı."
+            f"Preview: {len(plan.actions)} file(s) to move "
+            f"({format_size(plan.total_bytes)}), {plan.skipped_count} skipped."
         )
 
     def _run_organize(self) -> None:
@@ -377,19 +376,19 @@ class OrganizerApp(tk.Tk):
         try:
             plan = self.organizer.organize(target, self._get_options(dry_run=False))
         except Exception as exc:
-            messagebox.showerror("Düzenleme Hatası", str(exc))
+            messagebox.showerror("Organize Error", str(exc))
             return
 
-        self._populate_table(plan, mode_tag="Taşındı")
+        self._populate_table(plan, mode_tag="Moved")
         if not plan.actions:
             self.status_var.set(
-                f"Taşınacak dosya bulunamadı. ({plan.skipped_count} dosya atlandı.)"
+                f"No files to move. ({plan.skipped_count} file(s) skipped.)"
             )
             return
 
         self.status_var.set(
-            f"Tamamlandı (ID: {plan.run_id}): {len(plan.actions)} dosya düzenlendi "
-            f"({format_size(plan.total_bytes)}), {plan.cleaned_dirs} boş klasör temizlendi."
+            f"Completed (ID: {plan.run_id}): organized {len(plan.actions)} file(s) "
+            f"({format_size(plan.total_bytes)}), removed {plan.cleaned_dirs} empty folder(s)."
         )
 
     def _run_undo(self) -> None:
@@ -399,19 +398,19 @@ class OrganizerApp(tk.Tk):
         try:
             result = self.organizer.undo_last(target)
         except Exception as exc:
-            messagebox.showerror("Geri Alma Hatası", str(exc))
+            messagebox.showerror("Undo Error", str(exc))
             return
 
         for row in self.tree.get_children():
             self.tree.delete(row)
 
         self.status_var.set(
-            f"Geri alındı (ID: {result.run_id}): {result.restored_count} dosya eski yerine taşındı, "
-            f"{result.removed_empty_dirs} boş klasör silindi."
+            f"Undone (ID: {result.run_id}): restored {result.restored_count} file(s), "
+            f"removed {result.removed_empty_dirs} empty folder(s)."
         )
 
 
 def launch_gui(initial_dir: Path | None = None) -> None:
-    """Tkinter masaüstü uygulamasını başlatır."""
+    """Launch the Tkinter desktop application."""
     app = OrganizerApp(initial_dir=initial_dir)
     app.mainloop()

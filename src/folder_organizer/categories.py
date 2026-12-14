@@ -1,4 +1,4 @@
-"""Dosya kategorileri, yerel klasör adları ve yardımcı boyut fonksiyonları."""
+"""File categories, localized folder names, and size formatting helpers."""
 
 from __future__ import annotations
 
@@ -48,21 +48,6 @@ CATEGORY_EXTENSIONS: dict[str, set[str]] = {
 }
 
 CATEGORY_LABELS: dict[str, dict[str, str]] = {
-    "tr": {
-        "images": "Görseller",
-        "documents": "Belgeler",
-        "spreadsheets": "Tablolar",
-        "presentations": "Sunumlar",
-        "videos": "Videolar",
-        "audio": "Ses ve Müzik",
-        "archives": "Arşivler",
-        "code": "Kod ve Veri",
-        "installers": "Kurulum Dosyaları",
-        "ebooks": "E-Kitaplar",
-        "fonts": "Fontlar",
-        "design": "Tasarım ve 3D",
-        "others": "Diğer",
-    },
     "en": {
         "images": "Images",
         "documents": "Documents",
@@ -78,25 +63,40 @@ CATEGORY_LABELS: dict[str, dict[str, str]] = {
         "design": "Design & 3D",
         "others": "Others",
     },
+    "tr": {
+        "images": "Görseller",
+        "documents": "Belgeler",
+        "spreadsheets": "Tablolar",
+        "presentations": "Sunumlar",
+        "videos": "Videolar",
+        "audio": "Ses ve Müzik",
+        "archives": "Arşivler",
+        "code": "Kod ve Veri",
+        "installers": "Kurulum Dosyaları",
+        "ebooks": "E-Kitaplar",
+        "fonts": "Fontlar",
+        "design": "Tasarım ve 3D",
+        "others": "Diğer",
+    },
 }
 
 DUPLICATE_LABELS: dict[str, str] = {
-    "tr": "Kopyalar",
     "en": "Duplicates",
+    "tr": "Kopyalar",
 }
 
 SIZE_TIER_LABELS: dict[str, dict[str, str]] = {
-    "tr": {
-        "small": "Küçük (1 MB altı)",
-        "medium": "Orta (1 MB - 100 MB)",
-        "large": "Büyük (100 MB - 1 GB)",
-        "huge": "Çok Büyük (1 GB üstü)",
-    },
     "en": {
         "small": "Small (Under 1 MB)",
         "medium": "Medium (1 MB - 100 MB)",
         "large": "Large (100 MB - 1 GB)",
         "huge": "Huge (Over 1 GB)",
+    },
+    "tr": {
+        "small": "Küçük (1 MB altı)",
+        "medium": "Orta (1 MB - 100 MB)",
+        "large": "Büyük (100 MB - 1 GB)",
+        "huge": "Çok Büyük (1 GB üstü)",
     },
 }
 
@@ -118,7 +118,7 @@ SYSTEM_FILENAMES: set[str] = {
     ".organizer.json",
 }
 
-# Hızlı uzantı -> kategori arama tablosu
+# Fast extension -> category lookup map
 _EXTENSION_TO_CATEGORY: dict[str, str] = {
     ext: category
     for category, extensions in CATEGORY_EXTENSIONS.items()
@@ -131,10 +131,10 @@ GB = 1024 * 1024 * 1024
 
 def get_category_folder(
     extension: str,
-    lang: str = "tr",
+    lang: str = "en",
     custom_ext_map: dict[str, str] | None = None,
 ) -> str:
-    """Dosya uzantısına göre hedef kategori klasör adını döndürür."""
+    """Return the destination category folder name for a given file extension."""
     ext = extension.lower()
     if ext and not ext.startswith("."):
         ext = f".{ext}"
@@ -142,14 +142,14 @@ def get_category_folder(
     if custom_ext_map and ext in custom_ext_map:
         return custom_ext_map[ext]
 
-    labels = CATEGORY_LABELS.get(lang, CATEGORY_LABELS["tr"])
+    labels = CATEGORY_LABELS.get(lang, CATEGORY_LABELS["en"])
     category_key = _EXTENSION_TO_CATEGORY.get(ext, "others")
     return labels[category_key]
 
 
-def get_size_folder(size_bytes: int, lang: str = "tr") -> str:
-    """Dosya boyutuna göre hedef klasör adını döndürür."""
-    labels = SIZE_TIER_LABELS.get(lang, SIZE_TIER_LABELS["tr"])
+def get_size_folder(size_bytes: int, lang: str = "en") -> str:
+    """Return the destination folder name for a given file size."""
+    labels = SIZE_TIER_LABELS.get(lang, SIZE_TIER_LABELS["en"])
     if size_bytes < MB:
         return labels["small"]
     if size_bytes < 100 * MB:
@@ -160,7 +160,7 @@ def get_size_folder(size_bytes: int, lang: str = "tr") -> str:
 
 
 def format_size(size_bytes: int) -> str:
-    """Bayt cinsinden boyutu okunabilir formata çevirir."""
+    """Format a byte count into a human-readable string."""
     if size_bytes < 1024:
         return f"{size_bytes} B"
     value = float(size_bytes)

@@ -1,4 +1,4 @@
-"""Özel JSON kural yapılandırma yükleyici (.organizer.json / --config)."""
+"""Custom JSON rule configuration loader (.organizer.json / --config)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class PatternRule:
-    """Dosya adı desenine göre hedef klasör eşleştirme kuralı."""
+    """Filename glob pattern rule mapping matching files to a target folder."""
 
     pattern: str
     folder: str
@@ -18,7 +18,7 @@ class PatternRule:
 
 @dataclass
 class CustomConfig:
-    """Kullanıcı tanımlı uzantı, dosya adı deseni ve hariç tutma kuralları."""
+    """User-defined extension overrides, filename patterns, and ignore patterns."""
 
     extensions: dict[str, str] = field(default_factory=dict)
     patterns: list[PatternRule] = field(default_factory=list)
@@ -28,17 +28,17 @@ class CustomConfig:
 def _normalize_ext(ext: str) -> str:
     cleaned = ext.strip().lower()
     if not cleaned:
-        raise ValueError("Yapılandırma dosyasında boş uzantı anahtarı kullanılamaz.")
+        raise ValueError("Empty extension key is not allowed in configuration file.")
     return cleaned if cleaned.startswith(".") else f".{cleaned}"
 
 
 def load_config(config_path: Path | None, target_dir: Path) -> CustomConfig:
-    """Açıkça verilen yapılandırma dosyasını veya hedef klasördeki .organizer.json dosyasını yükler."""
+    """Load an explicit JSON config file or auto-load .organizer.json in target_dir."""
     resolved_path: Path | None = None
     if config_path is not None:
         resolved_path = Path(config_path)
         if not resolved_path.is_file():
-            raise ValueError(f"Yapılandırma dosyası bulunamadı: {resolved_path}")
+            raise ValueError(f"Configuration file not found: {resolved_path}")
     else:
         default_config = target_dir / ".organizer.json"
         if default_config.is_file():
@@ -50,24 +50,24 @@ def load_config(config_path: Path | None, target_dir: Path) -> CustomConfig:
     try:
         raw_data = json.loads(resolved_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"Geçersiz JSON yapılandırması ({resolved_path}): {exc}") from exc
+        raise ValueError(f"Invalid JSON configuration ({resolved_path}): {exc}") from exc
 
     if not isinstance(raw_data, dict):
-        raise ValueError("Yapılandırma dosyası üst düzeyde bir JSON nesnesi olmalıdır.")
+        raise ValueError("Configuration file must contain a top-level JSON object.")
 
     extensions: dict[str, str] = {}
     raw_extensions = raw_data.get("extensions", {})
     if not isinstance(raw_extensions, dict):
-        raise ValueError("'extensions' alanı bir nesne (uzantı -> klasör) olmalıdır.")
+        raise ValueError("'extensions' must be an object mapping extension to folder name.")
     for ext, folder in raw_extensions.items():
         if not isinstance(ext, str) or not isinstance(folder, str) or not folder.strip():
-            raise ValueError(f"Geçersiz uzantı kuralı: {ext!r} -> {folder!r}")
+            raise ValueError(f"Invalid extension rule: {ext!r} -> {folder!r}")
         extensions[_normalize_ext(ext)] = folder.strip()
 
     patterns: list[PatternRule] = []
     raw_patterns = raw_data.get("patterns", [])
     if not isinstance(raw_patterns, list):
-        raise ValueError("'patterns' alanı bir liste olmalıdır.")
+        raise ValueError("'patterns' must be a list.")
     for item in raw_patterns:
         if (
             not isinstance(item, dict)
@@ -77,24 +77,24 @@ def load_config(config_path: Path | None, target_dir: Path) -> CustomConfig:
             or not item["folder"].strip()
         ):
             raise ValueError(
-                f"Geçersiz desen kuralı: {item!r}. Her öğe 'pattern' ve 'folder' içermelidir."
+                f"Invalid pattern rule: {item!r}. Each item must contain 'pattern' and 'folder'."
             )
         patterns.append(PatternRule(pattern=item["pattern"].strip(), folder=item["folder"].strip()))
 
     ignore: list[str] = []
     raw_ignore = raw_data.get("ignore", [])
     if not isinstance(raw_ignore, list):
-        raise ValueError("'ignore' alanı bir liste olmalıdır.")
+        raise ValueError("'ignore' must be a list.")
     for item in raw_ignore:
         if not isinstance(item, str) or not item.strip():
-            raise ValueError(f"Geçersiz hariç tutma deseni: {item!r}")
+            raise ValueError(f"Invalid ignore pattern: {item!r}")
         ignore.append(item.strip())
 
     return CustomConfig(extensions=extensions, patterns=patterns, ignore=ignore)
 
 
 def match_pattern_rule(filename: str, rules: list[PatternRule]) -> str | None:
-    """Dosya adını büyük/küçük harf duyarsız olarak desen kurallarıyla eşleştirir."""
+    """Match a filename case-insensitively against custom pattern rules."""
     lower_name = filename.lower()
     for rule in rules:
         if fnmatch.fnmatchcase(lower_name, rule.pattern.lower()):
@@ -103,6 +103,6 @@ def match_pattern_rule(filename: str, rules: list[PatternRule]) -> str | None:
 
 
 def is_ignored_by_config(filename: str, ignore_patterns: list[str]) -> bool:
-    """Dosyanın kullanıcı hariç tutma desenlerinden biriyle eşleşip eşleşmediğini döndürür."""
+    """Return True if the filename matches any configured ignore pattern."""
     lower_name = filename.lower()
     return any(fnmatch.fnmatchcase(lower_name, pattern.lower()) for pattern in ignore_patterns)

@@ -1,15 +1,15 @@
 {
   "extensions": {
-    ".fig": "Tasarım",
-    ".psd": "Tasarım",
-    ".torrent": "Torrentler"
+    ".fig": "Design",
+    ".psd": "Design",
+    ".torrent": "Torrents"
   },
   "patterns": [
-    { "pattern": "*fatura*", "folder": "Faturalar" },
-    { "pattern": "*invoice*", "folder": "Faturalar" },
-    { "pattern": "*ekran*goruntu*", "folder": "Ekran Görüntüleri" },
-    { "pattern": "Screenshot*", "folder": "Ekran Görüntüleri" },
-    { "pattern": "*cv*", "folder": "Kariyer" }
+    { "pattern": "*invoice*", "folder": "Invoices" },
+    { "pattern": "*receipt*", "folder": "Invoices" },
+    { "pattern": "Screenshot*", "folder": "Screenshots" },
+    { "pattern": "*resume*", "folder": "Career" },
+    { "pattern": "*cv*", "folder": "Career" }
   ],
   "ignore": [
     "*.bak",

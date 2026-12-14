@@ -1,4 +1,4 @@
-"""Akıllı Klasör Düzenleyici çekirdek motoru (planlama, taşıma, kopya tespiti ve geri alma)."""
+"""Core engine for Smart Folder Organizer (planning, moving, duplicate detection, and undo)."""
 
 from __future__ import annotations
 
@@ -25,16 +25,16 @@ from .categories import (
 from .config import CustomConfig, is_ignored_by_config, load_config, match_pattern_rule
 
 VALID_STRATEGIES = ("category", "date", "category-date", "size")
-VALID_LANGUAGES = ("tr", "en")
+VALID_LANGUAGES = ("en", "tr")
 PROTECTED_INTERNAL_FILES = {".organizer_history.json", ".organizer.json"}
 
 
 @dataclass
 class OrganizeOptions:
-    """Klasör düzenleme ayarları."""
+    """Configuration options for an organization run."""
 
     strategy: str = "category"
-    lang: str = "tr"
+    lang: str = "en"
     dry_run: bool = False
     detect_duplicates: bool = False
     recursive: bool = False
@@ -47,7 +47,7 @@ class OrganizeOptions:
 
 @dataclass
 class MoveAction:
-    """Tek bir dosya taşıma işlemini temsil eder."""
+    """Represents a single planned or executed file move."""
 
     source: Path
     destination: Path
@@ -59,7 +59,7 @@ class MoveAction:
 
 @dataclass
 class OrganizePlan:
-    """Düzenleme planı veya gerçekleştirilmiş düzenleme sonucu."""
+    """Result of planning or executing a folder organization run."""
 
     target_dir: Path
     strategy: str
@@ -75,7 +75,7 @@ class OrganizePlan:
 
 @dataclass
 class UndoResult:
-    """Son düzenleme işlemini geri alma sonucu."""
+    """Summary of reverting the most recent organization run."""
 
     run_id: str
     timestamp: str
@@ -85,7 +85,7 @@ class UndoResult:
 
 
 class FolderOrganizer:
-    """Güvenli, önizlemeli ve geri alınabilir klasör düzenleyici."""
+    """Safe, previewable, and reversible folder organizer."""
 
     HISTORY_FILENAME = ".organizer_history.json"
     MAX_HISTORY_ENTRIES = 20
@@ -93,13 +93,13 @@ class FolderOrganizer:
     def _validate_target(self, target_dir: Path, force_git_repo: bool) -> Path:
         resolved = Path(target_dir).expanduser().resolve()
         if not resolved.exists():
-            raise FileNotFoundError(f"Hedef klasör bulunamadı: {resolved}")
+            raise FileNotFoundError(f"Target folder not found: {resolved}")
         if not resolved.is_dir():
-            raise NotADirectoryError(f"Belirtilen yol bir klasör değil: {resolved}")
+            raise NotADirectoryError(f"Target path is not a directory: {resolved}")
         if (resolved / ".git").exists() and not force_git_repo:
             raise PermissionError(
-                "Hedef klasör bir Git deposu (.git içeriyor). Güvenlik için işlem durduruldu; "
-                "yine de düzenlemek istiyorsanız --force parametresini kullanın."
+                "Target folder is a Git repository (contains .git). "
+                "Operation blocked for safety; pass --force to override."
             )
         return resolved
 
@@ -184,7 +184,7 @@ class FolderOrganizer:
         return candidates, skipped
 
     def _find_duplicates(self, candidates: list[tuple[Path, os.stat_result]]) -> set[Path]:
-        """Aynı boyuttaki dosyaları gruplar ve yalnızca gerekli dosyaların SHA-256 özetini hesaplar."""
+        """Group files by size and hash only size-matching candidates with SHA-256."""
         size_buckets: dict[int, list[Path]] = defaultdict(list)
         for file_path, st_res in candidates:
             if st_res.st_size > 0:
@@ -216,7 +216,7 @@ class FolderOrganizer:
         is_duplicate: bool,
     ) -> tuple[Path, str]:
         if is_duplicate:
-            dup_label = DUPLICATE_LABELS.get(options.lang, DUPLICATE_LABELS["tr"])
+            dup_label = DUPLICATE_LABELS.get(options.lang, DUPLICATE_LABELS["en"])
             return target_dir / dup_label, dup_label
 
         pattern_folder = match_pattern_rule(file_path.name, custom_config.patterns)
@@ -249,8 +249,8 @@ class FolderOrganizer:
             return target_dir / size_folder, size_folder
 
         raise ValueError(
-            f"Geçersiz düzenleme stratejisi: {options.strategy!r}. "
-            f"Desteklenenler: {', '.join(VALID_STRATEGIES)}"
+            f"Invalid organization strategy: {options.strategy!r}. "
+            f"Supported: {', '.join(VALID_STRATEGIES)}"
         )
 
     @staticmethod
@@ -275,14 +275,16 @@ class FolderOrganizer:
             counter += 1
 
     def build_plan(self, target_dir: Path, options: OrganizeOptions) -> OrganizePlan:
-        """Diskte değişiklik yapmadan düzenleme planını hesaplar."""
+        """Compute the organization plan without making any disk changes."""
         if options.strategy not in VALID_STRATEGIES:
             raise ValueError(
-                f"Geçersiz strateji: {options.strategy!r}. Geçerli seçenekler: {', '.join(VALID_STRATEGIES)}"
+                f"Invalid organization strategy: {options.strategy!r}. "
+                f"Supported: {', '.join(VALID_STRATEGIES)}"
             )
         if options.lang not in VALID_LANGUAGES:
             raise ValueError(
-                f"Geçersiz dil: {options.lang!r}. Geçerli seçenekler: {', '.join(VALID_LANGUAGES)}"
+                f"Invalid language: {options.lang!r}. "
+                f"Supported: {', '.join(VALID_LANGUAGES)}"
             )
 
         resolved_target = self._validate_target(target_dir, options.force_git_repo)
@@ -341,7 +343,7 @@ class FolderOrganizer:
         return target_dir / self.HISTORY_FILENAME
 
     def get_history(self, target_dir: Path) -> list[dict]:
-        """Hedef klasörde kayıtlı geçmiş düzenleme işlemlerini döndürür."""
+        """Return saved organization run history for target_dir."""
         resolved = Path(target_dir).expanduser().resolve()
         history_file = self._history_path(resolved)
         if not history_file.is_file():
@@ -382,7 +384,7 @@ class FolderOrganizer:
         return removed
 
     def organize(self, target_dir: Path, options: OrganizeOptions) -> OrganizePlan:
-        """Planı oluşturur ve dry_run=False ise dosyaları taşır, işlem geçmişini kaydeder."""
+        """Build the plan and, unless dry_run is True, move files and record undo history."""
         plan = self.build_plan(target_dir, options)
         if options.dry_run:
             return plan
@@ -441,16 +443,14 @@ class FolderOrganizer:
             counter += 1
 
     def undo_last(self, target_dir: Path) -> UndoResult:
-        """Hedef klasördeki son düzenleme işlemini güvenli şekilde geri alır."""
+        """Safely revert the most recent recorded organization run in target_dir."""
         resolved = Path(target_dir).expanduser().resolve()
         if not resolved.is_dir():
-            raise FileNotFoundError(f"Hedef klasör bulunamadı: {resolved}")
+            raise FileNotFoundError(f"Target folder not found: {resolved}")
 
         runs = self.get_history(resolved)
         if not runs:
-            raise ValueError(
-                f"Bu klasörde geri alınabilecek kayıtlı bir düzenleme işlemi bulunamadı: {resolved}"
-            )
+            raise ValueError(f"No recorded organization run found to undo in: {resolved}")
 
         last_run = runs.pop()
         moves = last_run.get("moves", [])
@@ -478,7 +478,7 @@ class FolderOrganizer:
             shutil.move(str(dst_path), str(target_restore))
             restored_count += 1
 
-        # Boşalan hedef klasörleri temizle
+        # Clean up emptied destination folders
         removed_dirs = 0
         for folder in sorted(touched_dirs, key=lambda p: len(p.parts), reverse=True):
             current = folder
@@ -504,30 +504,30 @@ class FolderOrganizer:
         )
 
     def create_demo_folder(self, demo_dir: Path) -> list[Path]:
-        """Kullanıcının aracı güvenle test edebilmesi için örnek dosyalar oluşturur."""
+        """Generate realistic sample files so users can safely test the organizer."""
         resolved = Path(demo_dir).expanduser().resolve()
         if (resolved / ".git").exists():
-            raise PermissionError("Git deposu içine demo dosyaları oluşturulamaz.")
+            raise PermissionError("Cannot create demo files inside a Git repository.")
 
         resolved.mkdir(parents=True, exist_ok=True)
-        duplicate_content = b"Bu dosya kopya tespit ozelligini (SHA-256) test etmek icin olusturuldu.\n"
+        duplicate_content = b"Sample file created to demonstrate SHA-256 duplicate detection.\n"
         sample_files: dict[str, bytes] = {
-            "tatil_fotografi.jpg": b"\xff\xd8\xff\xe0demo-jpg",
-            "ekran_goruntusu_01.png": b"\x89PNG\r\n\x1a\ndemo-png",
-            "proje_raporu.pdf": b"%PDF-1.4\ndemo pdf",
-            "fatura_2026_12.pdf": b"%PDF-1.4\nelektrik faturasi",
-            "butce_2026.xlsx": b"PK\x03\x04demo-xlsx",
-            "sunum_taslagi.pptx": b"PK\x03\x04demo-pptx",
-            "tanitim_videosu.mp4": b"\x00\x00\x00\x18ftypmp42",
-            "podcast_bolum_1.mp3": b"ID3demo-mp3",
-            "yedek_arsiv.zip": b"PK\x03\x04demo-zip",
-            "otomasyon_script.py": b"print('Merhaba Dunya!')\n",
-            "uygulama_kurulum.exe": b"MZdemo-installer",
-            "python_rehberi.epub": b"PK\x03\x04demo-epub",
-            "logo_tasarim.psd": b"8BPSdemo-psd",
-            "notlar_orijinal.txt": duplicate_content,
-            "notlar_kopya.txt": duplicate_content,
-            "yarim_kalan_indirme.crdownload": b"aktif-indirme-dokunulmamali",
+            "vacation_photo.jpg": b"\xff\xd8\xff\xe0demo-jpg",
+            "screenshot_01.png": b"\x89PNG\r\n\x1a\ndemo-png",
+            "project_report.pdf": b"%PDF-1.4\ndemo pdf",
+            "invoice_2026_12.pdf": b"%PDF-1.4\nmonthly invoice",
+            "budget_2026.xlsx": b"PK\x03\x04demo-xlsx",
+            "pitch_deck.pptx": b"PK\x03\x04demo-pptx",
+            "promo_video.mp4": b"\x00\x00\x00\x18ftypmp42",
+            "podcast_episode_1.mp3": b"ID3demo-mp3",
+            "backup_archive.zip": b"PK\x03\x04demo-zip",
+            "automation_script.py": b"print('Hello World!')\n",
+            "app_installer.exe": b"MZdemo-installer",
+            "python_guide.epub": b"PK\x03\x04demo-epub",
+            "logo_design.psd": b"8BPSdemo-psd",
+            "notes_original.txt": duplicate_content,
+            "notes_copy.txt": duplicate_content,
+            "unfinished_download.crdownload": b"active-download-must-be-skipped",
         }
 
         created: list[Path] = []
@@ -546,7 +546,7 @@ class FolderOrganizer:
         on_cycle: Callable[[OrganizePlan], None] | None = None,
         max_cycles: int | None = None,
     ) -> None:
-        """Hedef klasörü belirli aralıklarla izleyip yeni tamamlanan dosyaları otomatik düzenler."""
+        """Continuously poll target_dir and organize newly completed files."""
         resolved = self._validate_target(target_dir, options.force_git_repo)
         cycles = 0
         while True:
