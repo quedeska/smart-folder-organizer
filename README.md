@@ -1,3 +1,5 @@
+![Smart Folder Organizer Banner](docs/images/banner.jpg)
+
 # Smart Folder Organizer
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -27,6 +29,20 @@ A **zero-dependency**, **previewable (Dry-Run)**, and **one-click reversible (Un
   - Protects Git repositories (`.git`) unless `--force` is explicitly provided.
 - **Live Watch Mode (`--watch`):** Continuously monitors a folder and organizes newly completed files automatically.
 - **Safe Demo Mode (`--create-demo`):** Generates sample files in any test directory so you can try everything safely without touching personal files.
+
+---
+
+## Before & After
+
+| Before (Messy Folder) | After (Organized) |
+| :---: | :---: |
+| ![Before Organizing](docs/images/before-explorer.png) | ![After Organizing](docs/images/after-explorer.png) |
+
+---
+
+## Desktop GUI Preview
+
+![Smart Folder Organizer Desktop GUI](docs/images/gui-preview.jpg)
 
 ---
 
@@ -157,6 +173,7 @@ Drop a `.organizer.json` file in any target folder, or pass `--config examples/c
 ```text
 smart-folder-organizer/
 ├── .github/workflows/ci.yml      # Cross-platform CI (Windows, macOS, Linux)
+├── docs/images/                  # README banner and GUI preview images
 ├── examples/custom_rules.json    # Sample custom JSON rules
 ├── src/folder_organizer/
 │   ├── __init__.py               # Package exports and version
