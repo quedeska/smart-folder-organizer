@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -23,6 +24,51 @@ LANGUAGE_OPTIONS: list[tuple[str, str]] = [
 ]
 
 
+def _enable_high_dpi_awareness() -> None:
+    """Enable native High-DPI rendering on Windows before Tk initializes."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        # Windows 10 1703+: DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
+        try:
+            if ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+                return
+        except (AttributeError, OSError):
+            pass
+
+        # Windows 8.1+: PROCESS_PER_MONITOR_DPI_AWARE (2), fallback SYSTEM_DPI_AWARE (1)
+        try:
+            if ctypes.windll.shcore.SetProcessDpiAwareness(2) == 0:
+                return
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+            return
+        except (AttributeError, OSError):
+            pass
+
+        # Legacy Windows fallback
+        ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+
+def _compute_ui_scale(dpi: float) -> float:
+    """Compute a clamped UI pixel scaling factor relative to 96 DPI."""
+    if dpi <= 0:
+        return 1.0
+    return max(1.0, min(3.0, round(dpi / 96.0, 2)))
+
+
+def _default_font_family() -> str:
+    """Return a crisp, native UI font family for the current OS."""
+    if sys.platform == "win32":
+        return "Segoe UI"
+    if sys.platform == "darwin":
+        return "Helvetica Neue"
+    return "DejaVu Sans"
+
+
 class OrganizerApp(tk.Tk):
     """Modern dark-themed desktop application for Smart Folder Organizer."""
 
@@ -36,12 +82,29 @@ class OrganizerApp(tk.Tk):
     SUCCESS = "#10b981"
 
     def __init__(self, initial_dir: Path | None = None) -> None:
+        _enable_high_dpi_awareness()
         super().__init__()
         self.organizer = FolderOrganizer()
 
+        dpi = float(self.winfo_fpixels("1i"))
+        if dpi > 0:
+            self.tk.call("tk", "scaling", dpi / 72.0)
+        self.ui_scale = _compute_ui_scale(dpi)
+        self.font_family = _default_font_family()
+
         self.title(f"Smart Folder Organizer v{__version__}")
-        self.geometry("920x620")
-        self.minsize(780, 520)
+
+        screen_w = self.winfo_screenwidth()
+        screen_h = self.winfo_screenheight()
+        win_w = min(self._px(960), int(screen_w * 0.92))
+        win_h = min(self._px(640), int(screen_h * 0.88))
+        pos_x = max(0, (screen_w - win_w) // 2)
+        pos_y = max(0, (screen_h - win_h) // 2)
+        self.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
+        self.minsize(
+            min(self._px(800), int(screen_w * 0.85)),
+            min(self._px(540), int(screen_h * 0.80)),
+        )
         self.configure(bg=self.BG_DARK)
 
         self.folder_var = tk.StringVar(
@@ -59,10 +122,21 @@ class OrganizerApp(tk.Tk):
         self._configure_styles()
         self._build_ui()
 
+    def _px(self, value: int) -> int:
+        """Scale a 96-DPI base pixel value for the active monitor DPI."""
+        return int(round(value * self.ui_scale))
+
     def _configure_styles(self) -> None:
         style = ttk.Style(self)
         if "clam" in style.theme_names():
             style.theme_use("clam")
+
+        f_family = self.font_family
+        self.option_add("*TCombobox*Listbox.font", (f_family, 10))
+        self.option_add("*TCombobox*Listbox.background", self.BG_INPUT)
+        self.option_add("*TCombobox*Listbox.foreground", self.FG_PRIMARY)
+        self.option_add("*TCombobox*Listbox.selectBackground", self.ACCENT)
+        self.option_add("*TCombobox*Listbox.selectForeground", self.FG_PRIMARY)
 
         style.configure("App.TFrame", background=self.BG_DARK)
         style.configure("Card.TFrame", background=self.BG_CARD)
@@ -70,34 +144,51 @@ class OrganizerApp(tk.Tk):
             "Title.TLabel",
             background=self.BG_DARK,
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 16, "bold"),
+            font=(f_family, 17, "bold"),
         )
         style.configure(
             "Subtitle.TLabel",
             background=self.BG_DARK,
             foreground=self.FG_MUTED,
-            font=("Segoe UI", 9),
+            font=(f_family, 10),
         )
         style.configure(
             "Card.TLabel",
             background=self.BG_CARD,
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 9, "bold"),
+            font=(f_family, 10, "bold"),
         )
         style.configure(
             "Card.TCheckbutton",
             background=self.BG_CARD,
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 9),
+            font=(f_family, 10),
         )
         style.map("Card.TCheckbutton", background=[("active", self.BG_CARD)])
+
+        style.configure(
+            "Dark.TCombobox",
+            fieldbackground=self.BG_INPUT,
+            background="#334155",
+            foreground=self.FG_PRIMARY,
+            arrowcolor=self.FG_PRIMARY,
+            borderwidth=0,
+            padding=(self._px(8), self._px(4)),
+        )
+        style.map(
+            "Dark.TCombobox",
+            fieldbackground=[("readonly", self.BG_INPUT)],
+            foreground=[("readonly", self.FG_PRIMARY)],
+            selectbackground=[("readonly", self.BG_INPUT)],
+            selectforeground=[("readonly", self.FG_PRIMARY)],
+        )
 
         style.configure(
             "Primary.TButton",
             background=self.ACCENT,
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 9, "bold"),
-            padding=(12, 6),
+            font=(f_family, 10, "bold"),
+            padding=(self._px(14), self._px(7)),
             borderwidth=0,
         )
         style.map("Primary.TButton", background=[("active", self.ACCENT_HOVER)])
@@ -106,8 +197,8 @@ class OrganizerApp(tk.Tk):
             "Success.TButton",
             background=self.SUCCESS,
             foreground="#06281e",
-            font=("Segoe UI", 9, "bold"),
-            padding=(12, 6),
+            font=(f_family, 10, "bold"),
+            padding=(self._px(14), self._px(7)),
             borderwidth=0,
         )
         style.map("Success.TButton", background=[("active", "#059669")])
@@ -116,8 +207,8 @@ class OrganizerApp(tk.Tk):
             "Secondary.TButton",
             background="#374151",
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 9),
-            padding=(10, 6),
+            font=(f_family, 10),
+            padding=(self._px(12), self._px(7)),
             borderwidth=0,
         )
         style.map("Secondary.TButton", background=[("active", "#4b5563")])
@@ -127,37 +218,40 @@ class OrganizerApp(tk.Tk):
             background=self.BG_INPUT,
             foreground=self.FG_PRIMARY,
             fieldbackground=self.BG_INPUT,
-            rowheight=26,
-            font=("Segoe UI", 9),
+            rowheight=self._px(30),
+            font=(f_family, 10),
             borderwidth=0,
         )
         style.configure(
             "Treeview.Heading",
             background="#334155",
             foreground=self.FG_PRIMARY,
-            font=("Segoe UI", 9, "bold"),
+            font=(f_family, 10, "bold"),
             relief="flat",
+            padding=(self._px(6), self._px(5)),
         )
         style.map("Treeview", background=[("selected", "#1d4ed8")])
 
     def _build_ui(self) -> None:
-        container = ttk.Frame(self, style="App.TFrame", padding=16)
+        container = ttk.Frame(self, style="App.TFrame", padding=self._px(18))
         container.pack(fill=tk.BOTH, expand=True)
 
         # Header
         header = ttk.Frame(container, style="App.TFrame")
-        header.pack(fill=tk.X, pady=(0, 12))
+        header.pack(fill=tk.X, pady=(0, self._px(12)))
         ttk.Label(header, text="Smart Folder Organizer", style="Title.TLabel").pack(anchor=tk.W)
         ttk.Label(
             header,
             text="Safe file organizer with Dry-Run preview, SHA-256 duplicate detection, and one-click Undo",
             style="Subtitle.TLabel",
-        ).pack(anchor=tk.W, pady=(2, 0))
+        ).pack(anchor=tk.W, pady=(self._px(2), 0))
 
         # Target Folder Card
-        folder_card = ttk.Frame(container, style="Card.TFrame", padding=12)
-        folder_card.pack(fill=tk.X, pady=(0, 10))
-        ttk.Label(folder_card, text="Target Folder", style="Card.TLabel").pack(anchor=tk.W, pady=(0, 6))
+        folder_card = ttk.Frame(container, style="Card.TFrame", padding=self._px(14))
+        folder_card.pack(fill=tk.X, pady=(0, self._px(10)))
+        ttk.Label(folder_card, text="Target Folder", style="Card.TLabel").pack(
+            anchor=tk.W, pady=(0, self._px(6))
+        )
 
         folder_row = ttk.Frame(folder_card, style="Card.TFrame")
         folder_row.pack(fill=tk.X)
@@ -169,13 +263,15 @@ class OrganizerApp(tk.Tk):
             fg=self.FG_PRIMARY,
             insertbackground=self.FG_PRIMARY,
             relief=tk.FLAT,
-            font=("Segoe UI", 10),
+            font=(self.font_family, 10),
         )
-        folder_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=6, padx=(0, 8))
+        folder_entry.pack(
+            side=tk.LEFT, fill=tk.X, expand=True, ipady=self._px(6), padx=(0, self._px(8))
+        )
 
         ttk.Button(
             folder_row, text="Browse...", style="Secondary.TButton", command=self._browse_folder
-        ).pack(side=tk.LEFT, padx=(0, 6))
+        ).pack(side=tk.LEFT, padx=(0, self._px(6)))
         ttk.Button(
             folder_row,
             text="Create Demo Files",
@@ -184,29 +280,37 @@ class OrganizerApp(tk.Tk):
         ).pack(side=tk.LEFT)
 
         # Settings Card
-        opts_card = ttk.Frame(container, style="Card.TFrame", padding=12)
-        opts_card.pack(fill=tk.X, pady=(0, 10))
+        opts_card = ttk.Frame(container, style="Card.TFrame", padding=self._px(14))
+        opts_card.pack(fill=tk.X, pady=(0, self._px(10)))
 
         row1 = ttk.Frame(opts_card, style="Card.TFrame")
-        row1.pack(fill=tk.X, pady=(0, 8))
+        row1.pack(fill=tk.X, pady=(0, self._px(10)))
 
-        ttk.Label(row1, text="Organize Mode:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Label(row1, text="Organize Mode:", style="Card.TLabel").pack(
+            side=tk.LEFT, padx=(0, self._px(8))
+        )
         strategy_box = ttk.Combobox(
             row1,
             textvariable=self.strategy_label_var,
             values=[label for label, _ in STRATEGY_OPTIONS],
             state="readonly",
             width=26,
+            font=(self.font_family, 10),
+            style="Dark.TCombobox",
         )
-        strategy_box.pack(side=tk.LEFT, padx=(0, 20))
+        strategy_box.pack(side=tk.LEFT, padx=(0, self._px(20)))
 
-        ttk.Label(row1, text="Folder Language:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        ttk.Label(row1, text="Folder Language:", style="Card.TLabel").pack(
+            side=tk.LEFT, padx=(0, self._px(8))
+        )
         lang_box = ttk.Combobox(
             row1,
             textvariable=self.lang_label_var,
             values=[label for label, _ in LANGUAGE_OPTIONS],
             state="readonly",
             width=14,
+            font=(self.font_family, 10),
+            style="Dark.TCombobox",
         )
         lang_box.pack(side=tk.LEFT)
 
@@ -218,13 +322,13 @@ class OrganizerApp(tk.Tk):
             text="Isolate Exact Duplicates (SHA-256)",
             variable=self.duplicates_var,
             style="Card.TCheckbutton",
-        ).pack(side=tk.LEFT, padx=(0, 16))
+        ).pack(side=tk.LEFT, padx=(0, self._px(16)))
         ttk.Checkbutton(
             row2,
             text="Scan Subfolders (Recursive)",
             variable=self.recursive_var,
             style="Card.TCheckbutton",
-        ).pack(side=tk.LEFT, padx=(0, 16))
+        ).pack(side=tk.LEFT, padx=(0, self._px(16)))
         ttk.Checkbutton(
             row2,
             text="Remove Empty Folders",
@@ -234,21 +338,21 @@ class OrganizerApp(tk.Tk):
 
         # Action Buttons
         actions_row = ttk.Frame(container, style="App.TFrame")
-        actions_row.pack(fill=tk.X, pady=(0, 10))
+        actions_row.pack(fill=tk.X, pady=(0, self._px(10)))
 
         ttk.Button(
             actions_row,
             text="Preview (Dry-Run)",
             style="Primary.TButton",
             command=self._run_preview,
-        ).pack(side=tk.LEFT, padx=(0, 8))
+        ).pack(side=tk.LEFT, padx=(0, self._px(8)))
 
         ttk.Button(
             actions_row,
             text="Organize Now",
             style="Success.TButton",
             command=self._run_organize,
-        ).pack(side=tk.LEFT, padx=(0, 8))
+        ).pack(side=tk.LEFT, padx=(0, self._px(8)))
 
         ttk.Button(
             actions_row,
@@ -258,7 +362,7 @@ class OrganizerApp(tk.Tk):
         ).pack(side=tk.RIGHT)
 
         # Preview / Results Table
-        table_frame = ttk.Frame(container, style="Card.TFrame", padding=2)
+        table_frame = ttk.Frame(container, style="Card.TFrame", padding=self._px(2))
         table_frame.pack(fill=tk.BOTH, expand=True)
 
         columns = ("file", "size", "target", "status")
@@ -268,10 +372,10 @@ class OrganizerApp(tk.Tk):
         self.tree.heading("target", text="Destination")
         self.tree.heading("status", text="Status")
 
-        self.tree.column("file", width=260, anchor=tk.W)
-        self.tree.column("size", width=100, anchor=tk.E)
-        self.tree.column("target", width=340, anchor=tk.W)
-        self.tree.column("status", width=140, anchor=tk.CENTER)
+        self.tree.column("file", width=self._px(270), anchor=tk.W)
+        self.tree.column("size", width=self._px(105), anchor=tk.E)
+        self.tree.column("target", width=self._px(360), anchor=tk.W)
+        self.tree.column("status", width=self._px(155), anchor=tk.CENTER)
 
         scrollbar = ttk.Scrollbar(table_frame, orient=tk.VERTICAL, command=self.tree.yview)
         self.tree.configure(yscrollcommand=scrollbar.set)
@@ -284,7 +388,7 @@ class OrganizerApp(tk.Tk):
             container,
             textvariable=self.status_var,
             style="Subtitle.TLabel",
-            padding=(0, 8, 0, 0),
+            padding=(0, self._px(8), 0, 0),
         )
         status_bar.pack(fill=tk.X)
 

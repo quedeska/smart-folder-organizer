@@ -21,6 +21,7 @@ if str(SRC_DIR) not in sys.path:
 
 from folder_organizer import FolderOrganizer, OrganizeOptions  # noqa: E402
 from folder_organizer.cli import main as cli_main  # noqa: E402
+from folder_organizer.gui import _compute_ui_scale, _enable_high_dpi_awareness  # noqa: E402
 
 
 class TestFolderOrganizer(unittest.TestCase):
@@ -281,6 +282,13 @@ class TestFolderOrganizer(unittest.TestCase):
             with patch("folder_organizer.gui.launch_gui") as mock_gui:
                 self.assertEqual(cli_main(["-psn_0_12345"]), 0)
                 mock_gui.assert_called_once_with(initial_dir=None)
+
+    def test_high_dpi_scaling_helpers(self) -> None:
+        self.assertEqual(_compute_ui_scale(96.0), 1.0)
+        self.assertEqual(_compute_ui_scale(120.0), 1.25)
+        self.assertEqual(_compute_ui_scale(144.0), 1.5)
+        self.assertEqual(_compute_ui_scale(72.0), 1.0)
+        _enable_high_dpi_awareness()
 
 
 if __name__ == "__main__":
