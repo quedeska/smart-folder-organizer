@@ -63,7 +63,9 @@ flowchart LR
 
 ## Quick Start
 
-> **No Python installed?** Download the ready-to-run standalone app for **Windows (`.exe`)**, **macOS (`.app`)**, or **Linux** from the [Releases](https://github.com/quedeska/smart-folder-organizer/releases/latest) page.
+> **No Python installed?** Download the ready-to-run standalone app for **Windows (`.exe`)**, **macOS (`.app`)**, or **Linux** from the [Releases](https://github.com/quedeska/smart-folder-organizer/releases/latest) page (each release includes `SHA256SUMS.txt` for file verification).
+>
+> *Note:* Because release binaries are built transparently on GitHub Actions without a paid code-signing certificate, Windows SmartScreen may show an *Unknown Publisher* prompt on first launch (**More info** -> **Run anyway**), and macOS may require **Control-click -> Open**. You can also run directly from Python source below.
 
 No `pip install` required — Python 3.10+ is all you need.
 

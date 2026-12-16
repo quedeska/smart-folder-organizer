@@ -89,6 +89,10 @@ jobs:
           pattern: release-*
           merge-multiple: true
 
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: sha256sum * > SHA256SUMS.txt
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -100,3 +104,14 @@ jobs:
             - **Windows (64-bit):** Download `SmartFolderOrganizer-Windows-x64.exe` and double-click to launch the Desktop GUI.
             - **macOS:** Download `SmartFolderOrganizer-macOS.zip`, unzip, and open `SmartFolderOrganizer.app`.
             - **Linux (x86_64):** Download `SmartFolderOrganizer-Linux-x64.tar.gz`, extract (`tar -xzf SmartFolderOrganizer-Linux-x64.tar.gz`), and run `./SmartFolderOrganizer`.
+
+            ### SHA-256 Integrity Verification
+            Checksums for all binaries are provided in `SHA256SUMS.txt`:
+            - **Windows (PowerShell):** `Get-FileHash .\SmartFolderOrganizer-Windows-x64.exe -Algorithm SHA256`
+            - **macOS / Linux:** `shasum -a 256 -c SHA256SUMS.txt`
+
+            ### Note on OS Security Prompts
+            These binaries are compiled transparently from open-source code on GitHub Actions without a paid code-signing certificate:
+            - **Windows SmartScreen:** On first launch, click **More info** -> **Run anyway**.
+            - **macOS Gatekeeper:** On first launch, right-click (Control-click) `SmartFolderOrganizer.app` -> **Open**.
+            - Prefer running directly from source? Clone the repo and run `python main.py --gui`.
