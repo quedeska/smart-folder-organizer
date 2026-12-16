@@ -12,6 +12,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT_DIR / "src"
@@ -270,6 +271,16 @@ class TestFolderOrganizer(unittest.TestCase):
             code = cli_main([])
         self.assertEqual(code, 0)
         self.assertIn("usage: folder-organizer", out_buf.getvalue())
+
+    def test_frozen_executable_zero_args_launches_gui(self) -> None:
+        with patch.object(sys, "frozen", True, create=True):
+            with patch("folder_organizer.gui.launch_gui") as mock_gui:
+                self.assertEqual(cli_main([]), 0)
+                mock_gui.assert_called_once_with(initial_dir=None)
+
+            with patch("folder_organizer.gui.launch_gui") as mock_gui:
+                self.assertEqual(cli_main(["-psn_0_12345"]), 0)
+                mock_gui.assert_called_once_with(initial_dir=None)
 
 
 if __name__ == "__main__":

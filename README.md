@@ -6,6 +6,7 @@
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero%20(Stdlib)-10B981)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-6B7280)
+[![Release](https://img.shields.io/github/v/release/quedeska/smart-folder-organizer?label=Release&color=2563eb)](https://github.com/quedeska/smart-folder-organizer/releases/latest)
 
 A **zero-dependency**, **previewable (Dry-Run)**, and **one-click reversible (Undo)** Python utility to automatically organize messy **Downloads**, **Desktop**, or archive folders — via either a modern **Desktop GUI** or a full-featured **CLI**.
 
@@ -61,6 +62,8 @@ flowchart LR
 ---
 
 ## Quick Start
+
+> **No Python installed?** Download the ready-to-run standalone app for **Windows (`.exe`)**, **macOS (`.app`)**, or **Linux** from the [Releases](https://github.com/quedeska/smart-folder-organizer/releases/latest) page.
 
 No `pip install` required — Python 3.10+ is all you need.
 
@@ -172,7 +175,9 @@ Drop a `.organizer.json` file in any target folder, or pass `--config examples/c
 
 ```text
 smart-folder-organizer/
-├── .github/workflows/ci.yml      # Cross-platform CI (Windows, macOS, Linux)
+├── .github/workflows/
+│   ├── ci.yml                    # Cross-platform CI (Windows, macOS, Linux)
+│   └── release.yml               # Automated multi-platform Release builds
 ├── docs/images/                  # README banner and GUI preview images
 ├── examples/custom_rules.json    # Sample custom JSON rules
 ├── src/folder_organizer/

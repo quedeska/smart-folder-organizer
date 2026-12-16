@@ -205,6 +205,8 @@ def _print_plan(plan: OrganizePlan, dry_run: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     _configure_console_encoding()
     raw_argv = sys.argv[1:] if argv is None else list(argv)
+    if getattr(sys, "frozen", False):
+        raw_argv = [arg for arg in raw_argv if not arg.startswith("-psn_")]
     parser = build_parser()
     args = parser.parse_args(raw_argv)
 
@@ -215,6 +217,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if len(raw_argv) == 0:
+        if getattr(sys, "frozen", False):
+            from .gui import launch_gui
+
+            launch_gui(initial_dir=None)
+            return 0
         parser.print_help()
         return 0
 

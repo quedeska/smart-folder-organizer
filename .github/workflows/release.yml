@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform_label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_label: Windows-x64
+          - os: macos-latest
+            platform_label: macOS
+          - os: ubuntu-latest
+            platform_label: Linux-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Tkinter on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+
+      - name: Run unit tests & verify Tkinter
+        run: |
+          python -m unittest discover -s tests -v
+          python -c "import tkinter; print('TkVersion:', tkinter.TkVersion)"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --paths src --collect-submodules folder_organizer --name SmartFolderOrganizer-Windows-x64 main.py
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item dist/SmartFolderOrganizer-Windows-x64.exe release-assets/
+
+      - name: Build macOS application bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --windowed --paths src --collect-submodules folder_organizer --name SmartFolderOrganizer main.py
+          mkdir -p release-assets
+          ditto -c -k --sequesterRsrc --keepParent dist/SmartFolderOrganizer.app release-assets/SmartFolderOrganizer-macOS.zip
+
+      - name: Build Linux executable archive
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --onefile --paths src --collect-submodules folder_organizer --name SmartFolderOrganizer main.py
+          mkdir -p release-assets
+          tar -czvf release-assets/SmartFolderOrganizer-Linux-x64.tar.gz -C dist SmartFolderOrganizer
+
+      - name: Upload ${{ matrix.platform_label }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.platform_label }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: release-*
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Smart Folder Organizer ${{ github.ref_name }}
+          files: release-assets/*
+          generate_release_notes: true
+          body: |
+            ### Standalone Downloads (No Python Required)
+            - **Windows (64-bit):** Download `SmartFolderOrganizer-Windows-x64.exe` and double-click to launch the Desktop GUI.
+            - **macOS:** Download `SmartFolderOrganizer-macOS.zip`, unzip, and open `SmartFolderOrganizer.app`.
+            - **Linux (x86_64):** Download `SmartFolderOrganizer-Linux-x64.tar.gz`, extract (`tar -xzf SmartFolderOrganizer-Linux-x64.tar.gz`), and run `./SmartFolderOrganizer`.
